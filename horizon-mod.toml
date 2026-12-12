@@ -1,7 +1,7 @@
 id = "continuity"
 name = "Continuity"
 version = "1.0.0"
-description = "Connected textures: an exact 1:1 Rust port of Continuity by PepperCode1 (LGPL-3.0-only). The four config booleans (connected textures, emissive textures, custom block layers, manual culling) are on Horizon's Options > Mods page. The baked-model wrap itself waits on horizon-rust/horizon#19759, the baked-geometry hook the port needs."
+description = "Continuity for Horizon. Joins adjacent clear, tinted and stained glass and matching pane sides using the active textures. Resource packs with CTM rules use Horizon’s pack renderer."
 authors = ["sparticle"]
 license = "LGPL-3.0-only"
 homepage = "https://github.com/Sparticle62ops/horizon-continuity"
@@ -11,5 +11,24 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "f00125f61f794aaa3d4e950d301f353b35b6ee3d"
+horizon = "334d6d20fe6c1506e7ada5fe46d6fba44fcc915a"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+[[native.mixin]]
+id = "glass"
+target = "horizon_client_render::mesher::Mesher<'_>::mesh_reusing"
+kind = "RETURN"
+helper = "src/mesh.rs"
+bindings = [
+  { name = "mesh", ty = "SectionMesh", value = "$value" },
+  { name = "mesher", ty = "&Mesher<'_>", value = "&*self" },
+  { name = "region", ty = "&[[Option<&Chunk>; 3]; 3]", value = "region" },
+  { name = "sy", ty = "i32", value = "sy" },
+]
+
+[[native.mixin]]
+id = "refresh"
+target = "horizon_client::game::native_hooks::render_frame_pre::Game<'_>::native_render_frame_pre"
+kind = "HEAD"
+helper = "src/refresh.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]

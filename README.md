@@ -1,6 +1,6 @@
 # continuity
 
-Exact 1:1 Horizon Rust port of [Continuity](https://github.com/PepperCode1/Continuity)
+Horizon Rust port of [Continuity](https://github.com/PepperCode1/Continuity)
 by PepperCode1 (LGPL-3.0-only). Every upstream Java class maps to one Rust
 module with the same names, logic, defaults, and control flow; the Minecraft
 client / Fabric renderer surfaces the engine binds sit in `src/seams.rs` with
@@ -44,32 +44,14 @@ Port: sparticle. Upstream license and credit carried: the crate is
 LGPL-3.0-only, copyright (c) PepperCode1. The license text ships with the
 source.
 
-## Horizon mod API wiring
+## In the game
 
-- The four config booleans (connected textures, emissive textures, custom
-  block layers, manual culling) are settings on Horizon's Options > Mods
-  page, same defaults.
-- `client_setup` runs the core init: the 25 CTM loader registrations, the
-  model-wrapping plugin, and the custom-block-layers reload listener.
-- `setting_changed` reads the toggles where the mod API allows
-  `setting_bool` and rebuilds the wrapping handler; `client_setup` and
-  `client_resources_reloaded` re-apply the stored flags without reading
-  the host (the wrap flags default to the original's config defaults
-  until the first change).
-- `client_resources_reloaded` re-applies the wrap flags on every reload,
-  the original's `ValueFlag::ReloadWorldRenderer` effect.
+With **Connected textures** enabled, adjacent blocks of the same glass share a frame. Clear, tinted and stained glass stay separate. Matching pane sides join where their model reaches a shared edge. The mod uses the current block sprites, including texture replacements. It leaves geometry, lighting, tint and shader metadata intact.
 
-## Tracked gaps
+The built-in fallback crops joined edges by 1.25 sixteenths of the sprite. Patterns can stretch slightly. It does not draw additional diagonal corner tiles or change pane caps. If a pack supplies OptiFine CTM rules, Horizon handles the entire pack and this fallback stays off. The toggle controls only the fallback.
 
-- The quad wrap itself runs in the engine's model-bake pass; the pinned
-  mod API has no baked-geometry hook (horizon-rust/horizon#19759:
-  `model_baking_completed` gives no view of the baked geometry and edits
-  nothing). Models bake un-wrapped until that lands.
-- The reload event carries no ResourceManager handle, so the core's reload
-  listeners (the custom-block-layers scan, the .ctm.properties redirect)
-  wait on the same engine integration.
+The four original options appear under Options → Mods. Only **Connected textures** controls this mesh path. Emissive textures, custom block layers and manual culling remain part of the ported core. They do not override Horizon’s pack renderer. The original resource listener and full model-wrapping pipeline still lack a live resource manager.
 
-## Tests
+## Build and verification
 
-134 tests cover the property parsing, processor math and split logic,
-resource redirect, atlas/sprite context seams, and the loader registry.
+Use the Horizon revision in `horizon-mod.toml`, including its replaceable worker mesher. Run `cargo horizon-mod check` with that SDK and `cargo test --lib` for the core and glass geometry. The launcher’s native build also checks the mixins against the game. The two paths compile separately.

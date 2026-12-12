@@ -13,24 +13,8 @@
 //! the custom block layers, the config and its screen, and the engine seams
 //! (`seams.rs`) where the Java mod calls into Minecraft.
 //!
-//! The mod API wires what the pinned SDK (api 0.2, f00125f61f) reaches:
-//! - the original's four config booleans as settings, so Horizon's
-//!   Options > Mods page holds them, same defaults;
-//! - `client_setup` initializes the core exactly as
-//!   ContinuityClient.onInitializeClient does (the CTM loader registry,
-//!   the model-wrapping plugin, the custom-block-layers reload listener),
-//!   with the wrap flags applied from the settings;
-//! - `client_resources_reloaded` re-applies the wrap flags on every
-//!   successful resource reload, the original's
-//!   ValueFlag::ReloadWorldRenderer effect.
-//!
-//! Gaps, tracked: the quad wrap itself runs in the engine's model-bake
-//! pass, and the pinned mod API has no baked-geometry hook
-//! (horizon-rust/horizon#19759: `model_baking_completed` gives no view of
-//! the baked geometry and edits nothing), so models bake un-wrapped until
-//! that lands. The reload event also carries no ResourceManager handle,
-//! so the core's reload listeners (the custom-block-layers scan, the
-//! .ctm.properties redirect) wait on the same engine integration.
+//! The native mesher mixin joins glass on the world grid when no pack
+//! provides CTM rules. Horizon's own pack renderer retains priority.
 use std::rc::Rc;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,6 +32,7 @@ pub mod continuity_client;
 pub mod custom_block_layers;
 pub mod emissive_baked_model;
 pub mod emissive_suffix_loader;
+pub mod glass;
 pub mod math_util;
 pub mod model;
 pub mod model_wrapping;
@@ -73,6 +58,12 @@ struct Mod;
 
 #[mod_api::horizon_mod]
 impl mod_api::Hooks for Mod {
+    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut mod_api::ClientTickPostEvent) {
+        if !LOADED.load(Ordering::Relaxed) {
+            sync(host);
+        }
+    }
+
     /// The original's four config booleans as settings, same defaults.
     fn register(&self, registrar: &mut dyn Registrar, _context: &RegistrationContext) {
         let cfg = config::config_instance();
@@ -107,9 +98,7 @@ impl mod_api::Hooks for Mod {
             event.key,
             "connected_textures" | "emissive_textures" | "custom_block_layers" | "use_manual_culling"
         ) {
-            WRAP_CTM.store(host.setting_bool("connected_textures").unwrap_or(true), Ordering::Relaxed);
-            WRAP_EMISSIVE.store(host.setting_bool("emissive_textures").unwrap_or(true), Ordering::Relaxed);
-            apply_wrapping();
+            sync(host);
         }
     }
 
@@ -130,6 +119,27 @@ impl mod_api::Hooks for Mod {
 /// consults. Defaults are the original's config defaults (both on).
 static WRAP_CTM: AtomicBool = AtomicBool::new(true);
 static WRAP_EMISSIVE: AtomicBool = AtomicBool::new(true);
+
+static LOADED: AtomicBool = AtomicBool::new(false);
+static REMESH: AtomicBool = AtomicBool::new(false);
+
+pub fn connected() -> bool {
+    WRAP_CTM.load(Ordering::Relaxed)
+}
+
+pub fn take_remesh() -> bool {
+    REMESH.swap(false, Ordering::AcqRel)
+}
+
+fn sync(host: &mut dyn ClientHost) {
+    let Some(on) = host.setting_bool("connected_textures") else { return };
+    LOADED.store(true, Ordering::Relaxed);
+    if WRAP_CTM.swap(on, Ordering::Relaxed) != on {
+        REMESH.store(true, Ordering::Release);
+    }
+    WRAP_EMISSIVE.store(host.setting_bool("emissive_textures").unwrap_or(true), Ordering::Relaxed);
+    apply_wrapping();
+}
 
 fn apply_wrapping() {
     let handler = model_wrapping::ModelWrappingHandler::create(
