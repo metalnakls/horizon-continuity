@@ -1,8 +1,8 @@
 // Keep Horizon in charge of streaming, persistence and upload budgets.
 fn streamed(
-    mut batch: crate::game::continuity_glass::Batch,
+    mut batch: (Uploads, Vec<Arc<horizon_client::chunk::Chunk>>),
     game: &crate::game::Game<'_>,
-) -> crate::game::continuity_glass::Batch {
+) -> (Uploads, Vec<Arc<horizon_client::chunk::Chunk>>) {
     crate::game::continuity_glass::join(&mut batch.0, game);
     batch
 }
