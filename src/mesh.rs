@@ -2,6 +2,8 @@ use super::Game;
 use horizon_client::mesher::{OPAQUE_LAYER, SectionMesh, TerrainVertex};
 pub(super) type Uploads = Vec<((i32, i32, i32), SectionMesh)>;
 
+pub(super) type Batch = (Uploads, Vec<std::sync::Arc<horizon_client::chunk::Chunk>>);
+
 pub(super) fn join(uploads: &mut Uploads, game: &Game<'_>) {
     if uploads.is_empty()
         || !mod_continuity::connected()

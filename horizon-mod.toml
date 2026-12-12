@@ -23,10 +23,15 @@ source = "src/mesh.rs"
 [[native.mixin]]
 id = "glass"
 target = "horizon_client::game::world_update::Game<'_>::update_world"
-kind = "OVERWRITE"
-fingerprint = "e3f27123fb58ccc710ea4d1b18b5a1c5752f3c7969c60d8748f4f097b1105370"
+kind = "MODIFY_EXPRESSION_VALUE"
+selector = "self.advance_chunk_streaming()"
+require = 1
+ordinal = 0
 helper = "src/streamed.rs"
-bindings = [{name = "game", ty = "&mut Game<'_>", value = "&mut *self"}]
+bindings = [
+    { name = "batch", ty = "crate::game::continuity_glass::Batch", value = "$value" },
+    { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
 
 [[native.mixin]]
 id = "immediate"
