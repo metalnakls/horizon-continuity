@@ -54,4 +54,4 @@ The four original options appear under Options → Mods. Only **Connected textur
 
 ## Build and verification
 
-Use the Horizon revision in `horizon-mod.toml`, including its replaceable worker mesher. Run `cargo horizon-mod check` with that SDK and `cargo test --lib` for the core and glass geometry. The launcher’s native build also checks the mixins against the game. The two paths compile separately.
+Use the Horizon revision in `horizon-mod.toml`. The client adjusts glass before immediate and streamed uploads. Check the pinned update_world fingerprint on engine changes. Run `cargo horizon-mod check` with that SDK and `cargo test --lib` for the core and glass geometry. The launcher’s native build also checks the mixins against the game. The two paths compile separately.

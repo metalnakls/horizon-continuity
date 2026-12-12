@@ -14,16 +14,31 @@ game = "26.3"
 horizon = "8e579d76e8f86adc5809054e135b2beb40f4814d"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
 
+[[native.module]]
+id = "glass_processing"
+file = "crates/horizon-client/src/game.rs"
+name = "continuity_glass"
+source = "src/mesh.rs"
+
 [[native.mixin]]
 id = "glass"
-target = "horizon_client_render::mesher::Mesher<'_>::mesh_reusing"
-kind = "RETURN"
-helper = "src/mesh.rs"
+target = "horizon_client::game::world_update::Game<'_>::update_world"
+kind = "OVERWRITE"
+fingerprint = "e3f27123fb58ccc710ea4d1b18b5a1c5752f3c7969c60d8748f4f097b1105370"
+helper = "src/streamed.rs"
+bindings = [{name = "game", ty = "&mut Game<'_>", value = "&mut *self"}]
+
+[[native.mixin]]
+id = "immediate"
+target = "horizon_client::game::world_update::Game<'_>::flush_immediate_meshes"
+kind = "MODIFY_EXPRESSION_VALUE"
+selector = "self.streaming.mesh_immediate(&mut self.world, mode, &nearby)"
+require = 1
+ordinal = 0
+helper = "src/immediate.rs"
 bindings = [
-  { name = "mesh", ty = "SectionMesh", value = "$value" },
-  { name = "mesher", ty = "&Mesher<'_>", value = "&*self" },
-  { name = "region", ty = "&[[Option<&Chunk>; 3]; 3]", value = "region" },
-  { name = "sy", ty = "i32", value = "sy" },
+  { name = "uploads", ty = "crate::game::continuity_glass::Uploads", value = "$value" },
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
 ]
 
 [[native.mixin]]
