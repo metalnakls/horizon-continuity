@@ -121,6 +121,13 @@ static WRAP_CTM: AtomicBool = AtomicBool::new(true);
 static WRAP_EMISSIVE: AtomicBool = AtomicBool::new(true);
 
 static LOADED: AtomicBool = AtomicBool::new(false);
+static RELOAD: AtomicBool = AtomicBool::new(false);
+pub fn take_reload()->bool { RELOAD.swap(false,Ordering::AcqRel) }
+static CUSTOM: AtomicBool = AtomicBool::new(true);
+static MANUAL: AtomicBool = AtomicBool::new(true);
+pub fn emissive_enabled()->bool { WRAP_EMISSIVE.load(Ordering::Acquire) }
+pub fn custom_layers_enabled()->bool { CUSTOM.load(Ordering::Acquire) }
+pub fn manual_culling()->bool { MANUAL.load(Ordering::Acquire) }
 static REMESH: AtomicBool = AtomicBool::new(false);
 
 pub fn connected() -> bool {
@@ -137,7 +144,13 @@ fn sync(host: &mut dyn ClientHost) {
     if WRAP_CTM.swap(on, Ordering::Relaxed) != on {
         REMESH.store(true, Ordering::Release);
     }
-    WRAP_EMISSIVE.store(host.setting_bool("emissive_textures").unwrap_or(true), Ordering::Relaxed);
+    for (flag,key) in [(&WRAP_EMISSIVE,"emissive_textures"),(&CUSTOM,"custom_block_layers"),(&MANUAL,"use_manual_culling")] {
+        if let Some(value) = host.setting_bool(key)
+            && flag.swap(value,Ordering::AcqRel)!=value {
+            if key=="emissive_textures" { RELOAD.store(true,Ordering::Release); }
+            REMESH.store(true,Ordering::Release);
+        }
+    }
     apply_wrapping();
 }
 

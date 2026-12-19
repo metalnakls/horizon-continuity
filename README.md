@@ -50,7 +50,7 @@ With **Connected textures** enabled, adjacent blocks of the same glass share a f
 
 The built-in fallback crops joined edges by 1.25 sixteenths of the sprite. Patterns can stretch slightly. It does not draw additional diagonal corner tiles or change pane caps. If a pack supplies OptiFine CTM rules, Horizon handles the entire pack and this fallback stays off. The toggle controls only the fallback.
 
-The four original options appear under Options → Mods. Only **Connected textures** controls this mesh path. Emissive textures, custom block layers and manual culling remain part of the ported core. They do not override Horizon’s pack renderer. The original resource listener and full model-wrapping pipeline still lack a live resource manager.
+Connected textures joins matching glass. Manual culling skips seam processing for hidden glass faces. Custom block layers controls the shader pack layer table. Emissive textures reloads pack assets and filters block overlays without changing native mod overlays. Verify each toggle after restart and with a resource pack.
 
 ## Build and verification
 

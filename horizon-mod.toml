@@ -52,3 +52,14 @@ target = "horizon_client::game::native_hooks::render_frame_pre::Game<'_>::native
 kind = "HEAD"
 helper = "src/refresh.rs"
 bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "emissive"
+kind = "MODIFY_ARG"
+target = "horizon_client::game::packs::stage_pack"
+selector = "PackResources::load"
+argument = 2
+require = 1
+ordinal = 0
+helper = "src/emissive.rs"
+bindings = [{ name = "render", ty = "std::sync::Arc<horizon_client::assets::RenderAssets>", value = "$value" }]

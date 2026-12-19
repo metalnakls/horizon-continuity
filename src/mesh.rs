@@ -50,7 +50,7 @@ pub(super) fn join(uploads: &mut Uploads, game: &Game<'_>) {
                 if !rules.matches(layer) {
                     continue;
                 }
-                if let Some(uv) = rules.join(layer, quad.map(|v| v.pos), quad.map(|v| v.uv()), at) {
+                if let Some(uv) = rules.join_visible(layer, quad.map(|v| v.pos), quad.map(|v| v.uv()), at, mod_continuity::manual_culling()) {
                     for (vertex, uv) in quad.iter_mut().zip(uv) {
                         *vertex = TerrainVertex::new(
                             vertex.pos,

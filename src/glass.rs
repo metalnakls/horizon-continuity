@@ -42,11 +42,17 @@ impl Rules {
     }
 
     pub fn join<'a>(
+        &self, layer:u16, pos:[[f32;3];4], uv:[[f32;2];4],
+        at:impl Fn([i32;3])->Option<&'a str>
+    )->Option<[[f32;2];4]> { self.join_visible(layer,pos,uv,at,false) }
+
+    pub fn join_visible<'a>(
         &self,
         layer: u16,
         pos: [[f32; 3]; 4],
         mut uv: [[f32; 2]; 4],
         at: impl Fn([i32; 3]) -> Option<&'a str>,
+        manual: bool,
     ) -> Option<[[f32; 2]; 4]> {
         if !self.matches(layer) {
             return None;
@@ -71,6 +77,12 @@ impl Rules {
         let block = name.strip_prefix("minecraft:")?;
         if !glass(block.strip_suffix("_pane").unwrap_or(block)) {
             return None;
+        }
+        // Avoid processing an internal face between matching full blocks.
+        if manual && !block.ends_with("_pane") {
+            let mut other = cell;
+            other[axis] += normal[axis].signum() as i32;
+            if at(other) == Some(name) { return None; }
         }
         // Find UV edges by the actual vertex order, so mirrored, rotated and
         // partial pane faces join on the correct side. Leave the outer frame.
@@ -172,6 +184,15 @@ mod tests {
                     [0.921875, 0.921875], [0.921875, 0.078125]]);
             }
         }
+    }
+
+    #[test]
+    fn manual_check_skips_hidden_faces_only() {
+        let hidden = |_: [i32;3]| Some("minecraft:glass");
+        assert!(atlas().join_visible(5,SOUTH,UV,hidden,true).is_none());
+        assert!(atlas().join_visible(5,SOUTH,UV,hidden,false).is_some());
+        let visible = |p:[i32;3]| (p[2]==0).then_some("minecraft:glass");
+        assert!(atlas().join_visible(5,SOUTH,UV,visible,true).is_some());
     }
 
     #[test]
