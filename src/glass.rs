@@ -103,6 +103,15 @@ impl Rules {
                 if at(next) != Some(name) {
                     continue;
                 }
+                // A step or inside corner hides the neighbouring face. The
+                // visible surface ends here even though the blocks touch.
+                if !block.ends_with("_pane") {
+                    let mut front = next;
+                    front[axis] += normal[axis].signum() as i32;
+                    if at(front) == Some(name) {
+                        continue;
+                    }
+                }
                 for t in 0..2 {
                     if uv[i][t] != uv[j][t] {
                         continue;
@@ -147,6 +156,12 @@ mod tests {
         let uv = atlas().join(5, SOUTH, UV, at).unwrap();
         assert_eq!(uv, [[0., 0.], [0., 1.], [0.921875, 1.], [0.921875, 0.]]);
         assert!(atlas().join(7, SOUTH, UV, at).is_none());
+    }
+
+    #[test]
+    fn inside_corner_keeps_the_exposed_frame_across_sections() {
+        let at = |p| matches!(p, [15, 0, 0] | [16, 0, 0..=1]).then_some("minecraft:glass");
+        assert!(atlas().join(5, SOUTH, UV, at).is_none());
     }
 
     #[test]
