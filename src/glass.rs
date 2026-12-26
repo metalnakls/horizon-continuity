@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn inside_corner_keeps_the_exposed_frame_across_sections() {
-        let at = |p| matches!(p, [15, 0, 0] | [16, 0, 0..=1]).then_some("minecraft:glass");
+        let at = |p: [i32; 3]| matches!(p, [15, 0, 0] | [16, 0, 0..=1]).then_some("minecraft:glass");
         assert!(atlas().join(5, SOUTH, UV, at).is_none());
     }
 
