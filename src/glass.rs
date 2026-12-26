@@ -79,11 +79,13 @@ impl Rules {
             return None;
         }
         // Avoid processing an internal face between matching full blocks.
-        if manual && !block.ends_with("_pane") {
+        let full = !block.ends_with("_pane");
+        let hidden = full && {
             let mut other = cell;
             other[axis] += normal[axis].signum() as i32;
-            if at(other) == Some(name) { return None; }
-        }
+            at(other) == Some(name)
+        };
+        if manual && hidden { return None; }
         // Find UV edges by the actual vertex order, so mirrored, rotated and
         // partial pane faces join on the correct side. Leave the outer frame.
         let mut changed = false;
@@ -105,7 +107,7 @@ impl Rules {
                 }
                 // A step or inside corner hides the neighbouring face. The
                 // visible surface ends here even though the blocks touch.
-                if !block.ends_with("_pane") {
+                if full && !hidden {
                     let mut front = next;
                     front[axis] += normal[axis].signum() as i32;
                     if at(front) == Some(name) {
